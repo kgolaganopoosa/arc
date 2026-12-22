@@ -1,0 +1,1614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Arcknowledge - PayDay Wallet</title>
+  <meta name="theme-color" content="#B9E619" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="Arcknowledge PayDay Wallet - Competitive 18+ Daily Counter Race & Digital Wallet." />
+
+  <!-- Embedded PWA Manifest & Icon (5-petal #1A2E05 flower on #B9E619 background) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23B9E619'/%3E%3Cg transform='translate(50,50)' fill='%231A2E05'%3E%3Ccircle cx='0' cy='-18' r='12'/%3E%3Ccircle cx='17.1' cy='-5.6' r='12'/%3E%3Ccircle cx='10.6' cy='14.6' r='12'/%3E%3Ccircle cx='-10.6' cy='14.6' r='12'/%3E%3Ccircle cx='-17.1' cy='-5.6' r='12'/%3E%3Ccircle cx='0' cy='0' r='8' fill='%23B9E619'/%3E%3C/g%3E%3C/svg%3E" />
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Arcknowledge%20-%20PayDay%20Wallet%22%2C%22short_name%22%3A%22PayDay%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23F6F8F3%22%2C%22theme_color%22%3A%22%23B9E619%22%7D" />
+
+  <!-- Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            limebrand: '#B9E619',
+            limehover: '#A8D214',
+            forest: '#1A2E05',
+            forestlight: '#2A450D',
+            softbg: '#F6F8F3',
+            cardbg: '#FFFFFF',
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          borderRadius: {
+            'card': '24px',
+            'pill': '9999px',
+          },
+          boxShadow: {
+            'soft': '0 10px 30px -10px rgba(26, 46, 5, 0.08)',
+            'float': '0 20px 40px -12px rgba(26, 46, 5, 0.25)',
+            'btn': '0 8px 20px -6px rgba(185, 230, 25, 0.55)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Supabase JS Client (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      background-color: #F6F8F3;
+      color: #1A2E05;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+    h1, h2, h3, h4, .font-display {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    .glass-nav {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    .counter-btn {
+      transition: transform 0.06s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.08s ease;
+      user-select: none;
+    }
+    .counter-btn:active {
+      transform: scale(0.93);
+      box-shadow: 0 4px 12px rgba(26, 46, 5, 0.22);
+    }
+    .view-section {
+      display: none;
+      animation: fadeIn 0.22s ease;
+    }
+    .view-section.active {
+      display: block;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #F6F8F3; }
+    ::-webkit-scrollbar-thumb { background: #CBD5C0; border-radius: 99px; }
+    /* Confetti canvas overlay */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 9999;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-28">
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Toast / Message Box Container -->
+  <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 w-[92%] max-w-sm pointer-events-none"></div>
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-40 glass-nav border-b border-forest/5 px-4 py-3">
+    <div class="max-w-md mx-auto flex items-center justify-between gap-2">
+      <!-- Brand Logo & Title -->
+      <button onclick="navigate('home')" class="flex items-center gap-2.5 text-left group">
+        <div class="w-10 h-10 rounded-xl bg-limebrand flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
+          <svg viewBox="0 0 100 100" class="w-7 h-7" fill="#1A2E05" aria-label="Arcknowledge Logo">
+            <g transform="translate(50,50)">
+              <circle cx="0" cy="-20" r="13"/>
+              <circle cx="19" cy="-6.2" r="13"/>
+              <circle cx="11.8" cy="16.2" r="13"/>
+              <circle cx="-11.8" cy="16.2" r="13"/>
+              <circle cx="-19" cy="-6.2" r="13"/>
+              <circle cx="0" cy="0" r="8.5" fill="#B9E619"/>
+            </g>
+          </svg>
+        </div>
+        <div class="leading-tight">
+          <div class="font-display font-extrabold text-[15px] text-forest tracking-tight">Arcknowledge</div>
+          <div class="text-[11px] font-semibold text-forest/65 tracking-wide">PayDay Wallet</div>
+        </div>
+      </button>
+
+      <!-- Right Side: Wallet Pill & Dropdown -->
+      <div class="relative" id="wallet-dropdown-wrapper">
+        <button id="wallet-pill-btn" onclick="toggleWalletDropdown()" class="flex items-center gap-1.5 bg-forest text-white pl-3 pr-2.5 py-2 rounded-full text-xs font-bold shadow-sm hover:bg-forestlight transition">
+          <span class="w-2 h-2 rounded-full bg-limebrand"></span>
+          <span id="nav-wallet-balance">Wallet: R0,00</span>
+          <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-limebrand"></i>
+        </button>
+
+        <!-- Dropdown Menu -->
+        <div id="wallet-dropdown" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-2xl shadow-float border border-forest/10 p-2 z-50">
+          <button onclick="openDepositModal(); closeWalletDropdown();" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold text-forest hover:bg-softbg transition">
+            <i data-lucide="arrow-down-left" class="w-4 h-4 text-forest"></i> Deposit
+          </button>
+          <button onclick="openWithdrawModal(); closeWalletDropdown();" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold text-forest hover:bg-softbg transition">
+            <i data-lucide="arrow-up-right" class="w-4 h-4 text-forest"></i> Withdraw
+          </button>
+          <button onclick="navigate('wallet'); closeWalletDropdown();" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-semibold text-forest hover:bg-softbg transition">
+            <i data-lucide="receipt" class="w-4 h-4 text-forest"></i> Transactions
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 w-full max-w-md mx-auto px-4 pt-4 space-y-5">
+
+    <!-- ==================== VIEW: HOME ==================== -->
+    <section id="view-home" class="view-section active space-y-4">
+      <!-- Greeting -->
+      <div class="flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-forest/60">Welcome back,</p>
+          <h1 id="home-greeting" class="font-display font-extrabold text-xl text-forest">Guest Player</h1>
+        </div>
+        <button id="home-auth-btn" onclick="openAuthModal('login')" class="bg-white border border-forest/10 px-3.5 py-2 rounded-full text-xs font-bold text-forest shadow-sm hover:bg-limebrand transition">
+          Sign In
+        </button>
+      </div>
+
+      <!-- Hero Balance Card -->
+      <div class="bg-limebrand rounded-[28px] p-6 shadow-btn text-forest relative overflow-hidden">
+        <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-forest/5 pointer-events-none"></div>
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-xs font-bold uppercase tracking-wider text-forest/70">Available Balance</span>
+          <span class="bg-forest text-limebrand text-[10px] font-bold px-2.5 py-1 rounded-full">ZAR</span>
+        </div>
+        <div id="home-balance" class="font-display font-extrabold text-4xl tracking-tight mb-5">R0,00</div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <button onclick="openDepositModal()" class="bg-forest text-white py-2.5 px-2 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-forestlight transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5 text-limebrand"></i> Deposit
+          </button>
+          <button onclick="navigate('games')" class="bg-white text-forest py-2.5 px-2 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-softbg transition">
+            <i data-lucide="zap" class="w-3.5 h-3.5 text-forest"></i> Play Race
+          </button>
+          <button onclick="openWithdrawModal()" class="bg-forest/10 text-forest py-2.5 px-2 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-forest/20 transition">
+            <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i> Withdraw
+          </button>
+        </div>
+      </div>
+
+      <!-- 18+ Competitive Skill Disclaimer Banner -->
+      <div class="bg-forest text-white rounded-card p-4 flex gap-3 items-start shadow-soft">
+        <div class="w-9 h-9 rounded-full bg-limebrand text-forest flex items-center justify-center shrink-0 mt-0.5">
+          <i data-lucide="shield-check" class="w-5 h-5"></i>
+        </div>
+        <div class="text-xs leading-relaxed">
+          <p class="font-display font-bold text-limebrand mb-0.5">18+ Competitive Endurance Race</p>
+          <p class="text-white/80">PayDay is <strong class="text-white">not</strong> traditional gambling. Players wager and compete head-to-head in an 11-hour daily race (<strong>13:00 – 00:00</strong> once the player threshold breaks). Highest tap count wins!</p>
+        </div>
+      </div>
+
+      <!-- Active Game Spotlight -->
+      <div id="home-spotlight-card" class="bg-white rounded-card p-5 shadow-soft border border-forest/5 space-y-3">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Recent Transactions -->
+      <div class="bg-white rounded-card p-5 shadow-soft border border-forest/5">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-display font-bold text-sm text-forest">Recent Transactions</h2>
+          <button onclick="navigate('wallet')" class="text-xs font-bold text-forest/60 hover:text-forest">See All</button>
+        </div>
+        <div id="home-recent-tx" class="space-y-2.5">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: GAMES (COUNTER RACE) ==================== -->
+    <section id="view-games" class="view-section space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="font-display font-extrabold text-xl text-forest">PayDay Races</h1>
+          <p class="text-xs text-forest/60">13:00 – 00:00 daily once threshold breaks</p>
+        </div>
+        <span class="bg-limebrand/30 text-forest text-[11px] font-bold px-3 py-1 rounded-full">18+ Only</span>
+      </div>
+
+      <!-- Hosted Games List -->
+      <div id="games-list-container" class="space-y-3">
+        <!-- Populated dynamically -->
+      </div>
+
+      <!-- Active Counter Game Arena (shown when user enters a game) -->
+      <div id="active-game-arena" class="hidden space-y-4">
+        <div class="bg-forest text-white rounded-[28px] p-5 shadow-float">
+          <div class="flex items-center justify-between mb-3">
+            <button onclick="exitGameArena()" class="flex items-center gap-1 text-xs font-bold text-limebrand hover:underline">
+              <i data-lucide="arrow-left" class="w-4 h-4"></i> All Games
+            </button>
+            <span id="arena-game-status" class="bg-limebrand text-forest text-[10px] font-extrabold px-2.5 py-1 rounded-full uppercase">LIVE</span>
+          </div>
+          <h2 id="arena-game-name" class="font-display font-extrabold text-lg text-center">Daily PayDay Race</h2>
+          <p id="arena-game-schedule" class="text-[11px] text-white/65 text-center mb-4">13:00 – 00:00 | No reset button • Start at 0</p>
+
+          <!-- Giant Live Counter Display -->
+          <div class="bg-white/10 rounded-2xl py-4 px-3 text-center mb-5">
+            <div class="text-[10px] uppercase tracking-widest text-limebrand font-bold mb-1">Your Live Count</div>
+            <div id="arena-user-count" class="font-display font-extrabold text-5xl tabular-nums tracking-tight">0</div>
+            <div class="text-[11px] text-white/60 mt-1">Confetti milestone every <strong class="text-limebrand">1,000</strong> taps!</div>
+          </div>
+
+          <!-- Giant Tactile + Button (NO RESET BUTTON) -->
+          <button id="counter-plus-btn" onclick="incrementCounter()" class="counter-btn w-full aspect-square max-w-[230px] mx-auto rounded-full bg-limebrand text-forest shadow-btn flex flex-col items-center justify-center border-8 border-white/20">
+            <span class="font-display font-extrabold text-8xl leading-none select-none">+</span>
+            <span class="text-xs font-extrabold uppercase tracking-widest mt-1 select-none">Tap to Race</span>
+          </button>
+
+          <!-- Live Race Position & Top 3 Leaderboard -->
+          <div class="mt-6 pt-4 border-t border-white/10 space-y-2.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-white/70 font-semibold">Your Live Position</span>
+              <span id="arena-user-rank" class="bg-limebrand text-forest font-extrabold px-2.5 py-0.5 rounded-full">#1</span>
+            </div>
+            <div class="text-[11px] uppercase tracking-wider text-white/50 font-bold pt-1">Top 3 Leaders</div>
+            <div id="arena-top3-list" class="space-y-1.5">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: WALLET ==================== -->
+    <section id="view-wallet" class="view-section space-y-4">
+      <div class="bg-forest text-white rounded-[28px] p-6 shadow-soft">
+        <div class="text-xs font-semibold text-white/70 mb-1">PayDay Wallet Balance</div>
+        <div id="wallet-view-balance" class="font-display font-extrabold text-4xl text-limebrand mb-5">R0,00</div>
+        <div class="grid grid-cols-2 gap-3">
+          <button onclick="openDepositModal()" class="bg-limebrand text-forest py-3 rounded-full text-xs font-extrabold flex items-center justify-center gap-1.5 hover:bg-limehover transition">
+            <i data-lucide="arrow-down-left" class="w-4 h-4"></i> Deposit R21,00
+          </button>
+          <button onclick="openWithdrawModal()" class="bg-white/15 text-white py-3 rounded-full text-xs font-extrabold flex items-center justify-center gap-1.5 hover:bg-white/25 transition">
+            <i data-lucide="arrow-up-right" class="w-4 h-4"></i> Withdraw Funds
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-card p-5 shadow-soft border border-forest/5">
+        <h2 class="font-display font-bold text-sm text-forest mb-1">Deposit Limit Notice</h2>
+        <p class="text-xs text-forest/70 leading-relaxed">
+          Minimum &amp; maximum daily wallet deposit is <strong class="text-forest">R21,00</strong> per day. New deposits are marked as <strong>new</strong> and verified once your Proof of Payment is reviewed by an admin.
+        </p>
+      </div>
+
+      <div class="bg-white rounded-card p-5 shadow-soft border border-forest/5">
+        <h2 class="font-display font-bold text-sm text-forest mb-3">All Transactions</h2>
+        <div id="wallet-tx-list" class="space-y-2.5">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: INBOX ==================== -->
+    <section id="view-inbox" class="view-section space-y-4">
+      <div class="flex items-center justify-between">
+        <h1 class="font-display font-extrabold text-xl text-forest">Inbox</h1>
+        <span id="inbox-count-badge" class="bg-forest text-limebrand text-[11px] font-bold px-2.5 py-1 rounded-full">0 messages</span>
+      </div>
+      <div id="inbox-list" class="space-y-3">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- ==================== VIEW: PROFILE ==================== -->
+    <section id="view-profile" class="view-section space-y-4">
+      <div id="profile-container" class="bg-white rounded-card p-6 shadow-soft border border-forest/5">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="mt-8 pt-6 pb-8 border-t border-forest/10 space-y-5">
+      <!-- Winners Showcase Section -->
+      <div class="bg-white rounded-card p-5 shadow-soft border border-forest/5">
+        <div class="flex items-center gap-2 mb-3">
+          <div class="w-7 h-7 rounded-lg bg-limebrand text-forest flex items-center justify-center">
+            <i data-lucide="trophy" class="w-4 h-4"></i>
+          </div>
+          <h3 class="font-display font-extrabold text-sm text-forest">Hall of Winners</h3>
+        </div>
+        <div id="footer-winners-list" class="space-y-2">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Legal Links -->
+      <div class="flex flex-wrap items-center justify-center gap-3 text-xs font-semibold text-forest/70">
+        <button onclick="openLegalModal('privacy')" class="hover:text-forest underline underline-offset-2">Privacy Policy (POPIA)</button>
+        <span>•</span>
+        <button onclick="openLegalModal('terms')" class="hover:text-forest underline underline-offset-2">Terms of Use</button>
+        <span>•</span>
+        <button onclick="openLegalModal('conditions')" class="hover:text-forest underline underline-offset-2">Terms &amp; Conditions</button>
+      </div>
+
+      <!-- Brand & Secret Admin Login Trigger -->
+      <div class="text-center space-y-1">
+        <div class="font-display font-extrabold text-base text-forest">Arcknowledge</div>
+        <button onclick="openAdminLoginModal()" class="text-xs font-bold text-forest/65 hover:text-forest transition tracking-wide underline decoration-dotted underline-offset-4" title="Admin Access">
+          PayDay Wallet
+        </button>
+        <p class="text-[11px] text-forest/45 pt-1">&copy; 2026 Arcknowledge. 18+ Competitive Skill Platform. South Africa.</p>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Floating Bottom Pill Navigation Bar -->
+  <nav class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-md">
+    <div class="bg-forest text-white rounded-full px-3 py-2.5 shadow-float flex items-center justify-around">
+      <button onclick="navigate('home')" data-nav="home" class="nav-pill-btn w-12 h-12 rounded-full flex flex-col items-center justify-center transition bg-limebrand text-forest">
+        <i data-lucide="home" class="w-5 h-5"></i>
+      </button>
+      <button onclick="navigate('games')" data-nav="games" class="nav-pill-btn w-12 h-12 rounded-full flex flex-col items-center justify-center transition text-white/75 hover:text-white">
+        <i data-lucide="gamepad-2" class="w-5 h-5"></i>
+      </button>
+      <button onclick="navigate('wallet')" data-nav="wallet" class="nav-pill-btn w-12 h-12 rounded-full flex flex-col items-center justify-center transition text-white/75 hover:text-white">
+        <i data-lucide="wallet" class="w-5 h-5"></i>
+      </button>
+      <button onclick="navigate('inbox')" data-nav="inbox" class="nav-pill-btn w-12 h-12 rounded-full flex flex-col items-center justify-center transition text-white/75 hover:text-white relative">
+        <i data-lucide="inbox" class="w-5 h-5"></i>
+        <span id="nav-inbox-dot" class="hidden absolute top-2 right-2 w-2.5 h-2.5 rounded-full bg-limebrand border-2 border-forest"></span>
+      </button>
+      <button onclick="navigate('profile')" data-nav="profile" class="nav-pill-btn w-12 h-12 rounded-full flex flex-col items-center justify-center transition text-white/75 hover:text-white">
+        <i data-lucide="user" class="w-5 h-5"></i>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== MODAL: AUTH (SIGN IN / REGISTER) ==================== -->
+  <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-forest/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-[28px] w-full max-w-md max-h-[90vh] overflow-y-auto p-6 shadow-float relative">
+      <button onclick="closeModal('auth-modal')" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-softbg flex items-center justify-center text-forest">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+
+      <div class="flex gap-2 bg-softbg p-1 rounded-full mb-5 mt-2">
+        <button id="auth-tab-login" onclick="switchAuthTab('login')" class="flex-1 py-2 rounded-full text-xs font-bold bg-forest text-white">Sign In</button>
+        <button id="auth-tab-register" onclick="switchAuthTab('register')" class="flex-1 py-2 rounded-full text-xs font-bold text-forest">Register (18+)</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="login-form" onsubmit="handleLogin(event)" class="space-y-3.5">
+        <div>
+          <label class="text-xs font-bold text-forest/70 block mb-1">Email or Username</label>
+          <input type="text" id="login-identity" required class="w-full px-4 py-3 rounded-2xl bg-softbg border border-forest/10 text-sm focus:outline-none focus:ring-2 focus:ring-limebrand" placeholder="e.g. lerato_m" />
+        </div>
+        <div>
+          <label class="text-xs font-bold text-forest/70 block mb-1">Password</label>
+          <input type="password" id="login-password" required class="w-full px-4 py-3 rounded-2xl bg-softbg border border-forest/10 text-sm focus:outline-none focus:ring-2 focus:ring-limebrand" placeholder="••••••••" />
+        </div>
+        <button type="submit" class="w-full bg-limebrand text-forest py-3.5 rounded-full font-display font-extrabold text-sm shadow-btn hover:bg-limehover transition">
+          Sign In to PayDay
+        </button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="register-form" onsubmit="handleRegister(event)" class="hidden space-y-3">
+        <div class="bg-limebrand/25 border border-limebrand rounded-2xl p-3 text-xs text-forest">
+          <strong>Important:</strong> Please save your username, email, and password safely. Registration is strictly <strong>18+</strong> verified via South African ID number.
+        </div>
+        <div>
+          <label class="text-xs font-bold text-forest/70 block mb-1">Full Name</label>
+          <input type="text" id="reg-fullname" oninput="suggestUsername()" required class="w-full px-4 py-2.5 rounded-2xl bg-softbg border border-forest/10 text-sm focus:outline-none focus:ring-2 focus:ring-limebrand" placeholder="e.g. Lerato Mokoena" />
+        </div>
+        <div>
+          <label class="text-xs font-bold text-forest/70 block mb-1">Username <span class="text-forest/45 font-normal">(auto-suggested)</span></label>
+          <input type="text" id="reg-username" required class="w-full px-4 py-2.5 rounded-2xl bg-softbg border border-forest/10 text-sm focus:outline-none focus:ring-2 focus:ring-limebrand" placeholder="lerato_mokoena" />
+        </div>
+        <div>
+          <label class="text-xs font-bold text-forest/70 block mb-1">WhatsApp Number</label>
+          <input type="tel" id="reg-whatsapp" required class="w-full px-4 py-2.5 rounded-2xl bg-softbg border border-forest/10 text-sm focus:outline-none focus:ring-2 focus:ring-limebrand" placeholder="e.g. 071 234 5678" />
+        </div>
+        <div>
+          <label class="text-xs font-bold text-forest/70 block mb-1">South African ID Number (13 digits)</label>
+          <input type="text" id="reg-said" maxlength="13" required class="w-full px-4 py-2.5 rounded-2xl bg-softbg border border-forest/10 text-sm focus:outline-none focus:ring-2 focus:ring-limebrand" placeholder="YYMMDDSSSSCAZ" />
+          <p id="reg-id-feedback" class="text-[11px] text-forest/55 mt-1">Used only to verify you are 18 years or older.</p>
+        </div>
+        <div>
+          <label class="text-xs font-bold text-forest/70 block mb-1">Email Address</label>
+          <input type="email" id="reg-email" required class="w-full px-4 py-2.5 rounded-2xl bg-softbg border border-forest/10 text-sm focus:outline-none focus:ring-2 focus:ring-limebrand" placeholder="you@example.com" />
+        </div>
+        <div>
+          <label class="text-xs font-bold text-forest/70 block mb-1">Password</label>
+          <input type="password" id="reg-password" required minlength="6" class="w-full px-4 py-2.5 rounded-2xl bg-softbg border border-forest/10 text-sm focus:outline-none focus:ring-2 focus:ring-limebrand" placeholder="Minimum 6 characters" />
+        </div>
+        <button type="submit" class="w-full bg-forest text-limebrand py-3.5 rounded-full font-display font-extrabold text-sm hover:bg-forestlight transition">
+          Create Account
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: DEPOSIT (FIXED R21.00 DAILY) ==================== -->
+  <div id="deposit-modal" class="hidden fixed inset-0 z-50 bg-forest/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-[28px] w-full max-w-md max-h-[90vh] overflow-y-auto p-6 shadow-float relative space-y-4">
+      <button onclick="closeModal('deposit-modal')" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-softbg flex items-center justify-center text-forest">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+      <div>
+        <h2 class="font-display font-extrabold text-lg text-forest">Deposit Funds</h2>
+        <p class="text-xs text-forest/65">Daily limit: <strong>R21,00</strong> (exact amount per day)</p>
+      </div>
+
+      <div class="bg-limebrand/30 rounded-2xl p-4 flex items-center justify-between">
+        <span class="text-xs font-bold text-forest/80">Deposit Amount</span>
+        <span class="font-display font-extrabold text-2xl text-forest">R21,00</span>
+      </div>
+
+      <!-- Arcknowledge Banking Details with One-Click Copy -->
+      <div class="bg-softbg rounded-2xl p-4 space-y-2.5 border border-forest/5">
+        <div class="text-xs font-bold text-forest uppercase tracking-wider">Arcknowledge Banking Details</div>
+        <div id="deposit-bank-details" class="space-y-2">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Proof of Payment Upload -->
+      <div class="space-y-2">
+        <label class="text-xs font-bold text-forest block">Upload Proof of Payment <span class="text-forest/50 font-normal">(.pdf, .png, .jpg, .jpeg)</span></label>
+        <input type="file" id="pop-file-input" accept=".pdf,.png,.jpg,.jpeg" onchange="handlePopUpload(event)" class="w-full text-xs text-forest file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-forest file:text-limebrand hover:file:bg-forestlight cursor-pointer" />
+        <p id="pop-file-name" class="text-[11px] font-semibold text-forest/60">No file selected yet.</p>
+      </div>
+
+      <button id="done-payment-btn" onclick="submitDeposit()" disabled class="w-full py-3.5 rounded-full font-display font-extrabold text-sm transition bg-forest/20 text-forest/50 cursor-not-allowed">
+        Done with Payment
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: WITHDRAW ==================== -->
+  <div id="withdraw-modal" class="hidden fixed inset-0 z-50 bg-forest/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-[28px] w-full max-w-md p-6 shadow-float relative space-y-4">
+      <button onclick="closeModal('withdraw-modal')" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-softbg flex items-center justify-center text-forest">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+      <h2 class="font-display font-extrabold text-lg text-forest">Withdraw Funds</h2>
+      <form onsubmit="submitWithdraw(event)" class="space-y-3">
+        <div>
+          <label class="text-xs font-bold text-forest/70 block mb-1">Amount (ZAR)</label>
+          <input type="number" step="0.01" min="1" id="withdraw-amount" required class="w-full px-4 py-3 rounded-2xl bg-softbg border border-forest/10 text-sm focus:outline-none focus:ring-2 focus:ring-limebrand" placeholder="e.g. 50.00" />
+        </div>
+        <div>
+          <label class="text-xs font-bold text-forest/70 block mb-1">Your Bank &amp; Account Number</label>
+          <input type="text" id="withdraw-bank" required class="w-full px-4 py-3 rounded-2xl bg-softbg border border-forest/10 text-sm focus:outline-none focus:ring-2 focus:ring-limebrand" placeholder="e.g. FNB 62800000000" />
+        </div>
+        <button type="submit" class="w-full bg-forest text-limebrand py-3.5 rounded-full font-display font-extrabold text-sm hover:bg-forestlight transition">
+          Submit Withdrawal Request
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADMIN LOGIN ==================== -->
+  <div id="admin-login-modal" class="hidden fixed inset-0 z-50 bg-forest/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-[28px] w-full max-w-sm p-6 shadow-float relative space-y-4">
+      <button onclick="closeModal('admin-login-modal')" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-softbg flex items-center justify-center text-forest">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+      <div class="text-center">
+        <div class="w-12 h-12 rounded-2xl bg-limebrand text-forest flex items-center justify-center mx-auto mb-2">
+          <i data-lucide="lock" class="w-6 h-6"></i>
+        </div>
+        <h2 class="font-display font-extrabold text-lg text-forest">Admin Access</h2>
+        <p class="text-xs text-forest/60">Enter the Arcknowledge admin password</p>
+      </div>
+      <form onsubmit="handleAdminLogin(event)" class="space-y-3">
+        <input type="password" id="admin-password-input" required class="w-full px-4 py-3 rounded-2xl bg-softbg border border-forest/10 text-sm text-center font-bold focus:outline-none focus:ring-2 focus:ring-limebrand" placeholder="••••••••••••" />
+        <button type="submit" class="w-full bg-forest text-limebrand py-3.5 rounded-full font-display font-extrabold text-sm hover:bg-forestlight transition">
+          Unlock Dashboard
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADMIN DASHBOARD ==================== -->
+  <div id="admin-dashboard-modal" class="hidden fixed inset-0 z-50 bg-forest/80 backdrop-blur-md flex items-center justify-center p-2 sm:p-4">
+    <div class="bg-softbg rounded-[28px] w-full max-w-3xl max-h-[92vh] flex flex-col shadow-float overflow-hidden">
+      <!-- Header -->
+      <div class="bg-forest text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h2 class="font-display font-extrabold text-base text-limebrand">Arcknowledge Admin Panel</h2>
+          <p class="text-[11px] text-white/65">PayDay Wallet Management Console</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="adminLogout()" class="bg-white/10 hover:bg-white/20 text-xs font-bold px-3 py-1.5 rounded-full">Logout</button>
+          <button onclick="closeModal('admin-dashboard-modal')" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="bg-white border-b border-forest/10 px-4 py-2 flex gap-2 overflow-x-auto">
+        <button onclick="switchAdminTab('overview')" data-atab="overview" class="admin-tab-btn px-3.5 py-2 rounded-full text-xs font-bold bg-forest text-limebrand shrink-0">Overview</button>
+        <button onclick="switchAdminTab('users')" data-atab="users" class="admin-tab-btn px-3.5 py-2 rounded-full text-xs font-bold text-forest bg-softbg shrink-0">Users</button>
+        <button onclick="switchAdminTab('deposits')" data-atab="deposits" class="admin-tab-btn px-3.5 py-2 rounded-full text-xs font-bold text-forest bg-softbg shrink-0">Deposits</button>
+        <button onclick="switchAdminTab('games')" data-atab="games" class="admin-tab-btn px-3.5 py-2 rounded-full text-xs font-bold text-forest bg-softbg shrink-0">Games</button>
+        <button onclick="switchAdminTab('messages')" data-atab="messages" class="admin-tab-btn px-3.5 py-2 rounded-full text-xs font-bold text-forest bg-softbg shrink-0">Messaging</button>
+        <button onclick="switchAdminTab('bank')" data-atab="bank" class="admin-tab-btn px-3.5 py-2 rounded-full text-xs font-bold text-forest bg-softbg shrink-0">Bank &amp; Winners</button>
+      </div>
+
+      <!-- Tab Content -->
+      <div id="admin-tab-content" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: LEGAL (PRIVACY / TERMS / CONDITIONS) ==================== -->
+  <div id="legal-modal" class="hidden fixed inset-0 z-50 bg-forest/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-[28px] w-full max-w-lg max-h-[85vh] flex flex-col shadow-float overflow-hidden">
+      <div class="bg-forest text-white px-5 py-4 flex items-center justify-between">
+        <h2 id="legal-modal-title" class="font-display font-extrabold text-base text-limebrand">Legal Information</h2>
+        <button onclick="closeModal('legal-modal')" class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="legal-modal-body" class="p-5 overflow-y-auto text-xs text-forest/80 leading-relaxed space-y-3">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    // =========================================================================
+    // 1. SUPABASE CONFIGURATION (Replace with your project keys to go live)
+    //    Uses custom table `pd_users` (NOT auth.users) as requested.
+    //    Falls back seamlessly to localStorage for instant previewing.
+    // =========================================================================
+    const SUPABASE_URL = 'YOUR_SUPABASE_URL';
+    const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+    let supabaseClient = null;
+    try {
+      if (window.supabase && SUPABASE_URL.startsWith('http') && SUPABASE_ANON_KEY !== 'YOUR_SUPABASE_ANON_KEY') {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      }
+    } catch (e) {
+      console.warn('Supabase not configured yet; using localStorage fallback.');
+    }
+
+    const ADMIN_PASSWORD_HASH = '#PetalChain_25';
+    const STORAGE_KEY = 'arcknowledge_payday_state_v1';
+
+    // Default seed data
+    const defaultState = {
+      currentUserId: null,
+      users: [
+        {
+          id: 'u_demo1',
+          fullName: 'Lerato Mokoena',
+          username: 'lerato_m',
+          whatsapp: '0712345678',
+          saId: '9804125123084',
+          email: 'lerato@example.com',
+          password: 'password123',
+          balance: 42.00,
+          status: 'active',
+          createdAt: new Date().toISOString()
+        },
+        {
+          id: 'u_demo2',
+          fullName: 'Thabo Ndlovu',
+          username: 'thabo_n',
+          whatsapp: '0823456789',
+          saId: '9508225123081',
+          email: 'thabo@example.com',
+          password: 'password123',
+          balance: 28.00,
+          status: 'active',
+          createdAt: new Date().toISOString()
+        }
+      ],
+      bankDetails: {
+        bankName: 'FNB (First National Bank)',
+        accountHolder: 'Arcknowledge (Pty) Ltd',
+        accountNumber: '6289 4410 2390',
+        branchCode: '250655',
+        reference: 'Your Username + PayDay'
+      },
+      games: [
+        {
+          id: 'g_1',
+          name: 'PayDay Daily Race #101',
+          description: '11-hour endurance counter race. Tap the + button as many times as possible! Highest count wins the prize pool.',
+          threshold: 5,
+          poolPrize: 100.00,
+          joiningFee: 7.00,
+          wagerFee: 14.00,
+          winnersCount: 3,
+          payoutEach: 33.33,
+          startTime: '13:00',
+          endTime: '00:00',
+          startDate: new Date().toISOString().split('T')[0],
+          endDate: new Date().toISOString().split('T')[0],
+          status: 'open',
+          players: ['u_demo1', 'u_demo2'],
+          scores: { u_demo1: 1245, u_demo2: 980 }
+        }
+      ],
+      deposits: [],
+      transactions: [
+        {
+          id: 'tx_seed1',
+          userId: 'u_demo1',
+          type: 'Deposit',
+          amount: 21.00,
+          status: 'verified',
+          note: 'Daily Deposit Approved',
+          date: new Date().toLocaleDateString('en-ZA')
+        }
+      ],
+      messages: [
+        {
+          id: 'm_seed1',
+          toUserId: 'all',
+          title: 'Welcome to PayDay Wallet!',
+          body: 'Daily races usually run from 13:00 to 00:00 once the player threshold breaks. Deposit R21,00 daily to compete!',
+          date: new Date().toLocaleString('en-ZA'),
+          read: false
+        }
+      ],
+      winners: [
+        {
+          id: 'w_seed1',
+          gameName: 'PayDay Daily Race #100',
+          username: 'lerato_m',
+          score: 4820,
+          reward: 50.00,
+          date: 'Yesterday',
+          archived: false
+        }
+      ],
+      activeGameId: null
+    };
+
+    let state = loadState();
+    let uploadedPop = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(defaultState));
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Could not save state:', e);
+      }
+    }
+
+    function formatZAR(num) {
+      const n = Number(num || 0);
+      return 'R' + n.toFixed(2).replace('.', ',');
+    }
+
+    function getCurrentUser() {
+      return state.users.find(u => u.id === state.currentUserId) || null;
+    }
+
+    // =========================================================================
+    // 2. AUDIO & CONFETTI UTILITIES
+    // =========================================================================
+    let audioCtx = null;
+    function playClickSound() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(780, audioCtx.currentTime + 0.045);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.06);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.06);
+      } catch (e) {}
+    }
+
+    function launchConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const colors = ['#B9E619', '#1A2E05', '#FFFFFF', '#A8D214', '#2A450D'];
+      const particles = Array.from({ length: 90 }, () => ({
+        x: Math.random() * canvas.width,
+        y: -10 - Math.random() * 80,
+        r: 4 + Math.random() * 6,
+        dx: (Math.random() - 0.5) * 6,
+        dy: 3 + Math.random() * 5,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        rot: Math.random() * Math.PI
+      }));
+      let frames = 0;
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach(p => {
+          p.x += p.dx;
+          p.y += p.dy;
+          p.rot += 0.1;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.r / 2, -p.r / 2, p.r, p.r * 1.4);
+          ctx.restore();
+        });
+        frames++;
+        if (frames < 110) requestAnimationFrame(draw);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      draw();
+    }
+
+    // =========================================================================
+    // 3. UI HELPERS (TOASTS, MODALS, NAVIGATION, COPY)
+    // =========================================================================
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const bg = type === 'error' ? 'bg-red-600 text-white' : 'bg-forest text-limebrand';
+      el.className = `${bg} px-4 py-3 rounded-2xl shadow-float text-xs font-bold text-center pointer-events-auto transition-all`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 3000);
+    }
+
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function toggleWalletDropdown() {
+      document.getElementById('wallet-dropdown').classList.toggle('hidden');
+    }
+    function closeWalletDropdown() {
+      document.getElementById('wallet-dropdown').classList.add('hidden');
+    }
+    document.addEventListener('click', (e) => {
+      const wrapper = document.getElementById('wallet-dropdown-wrapper');
+      if (wrapper && !wrapper.contains(e.target)) closeWalletDropdown();
+    });
+
+    function navigate(viewName) {
+      document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
+      const target = document.getElementById(`view-${viewName}`);
+      if (target) target.classList.add('active');
+
+      document.querySelectorAll('.nav-pill-btn').forEach(btn => {
+        if (btn.dataset.nav === viewName) {
+          btn.classList.add('bg-limebrand', 'text-forest');
+          btn.classList.remove('text-white/75');
+        } else {
+          btn.classList.remove('bg-limebrand', 'text-forest');
+          btn.classList.add('text-white/75');
+        }
+      });
+
+      if (viewName === 'inbox') {
+        const user = getCurrentUser();
+        state.messages.forEach(m => {
+          if (m.toUserId === 'all' || (user && m.toUserId === user.id)) m.read = true;
+        });
+        saveState();
+      }
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function copyText(text, label) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      showToast(`${label} copied!`);
+    }
+
+    // =========================================================================
+    // 4. AUTHENTICATION & SA ID 18+ VALIDATION
+    // =========================================================================
+    function suggestUsername() {
+      const full = document.getElementById('reg-fullname').value.trim();
+      if (!full) return;
+      const slug = full.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+      document.getElementById('reg-username').value = slug;
+    }
+
+    function validateSaIdAge18(idStr) {
+      if (!/^\d{13}$/.test(idStr)) return { valid: false, reason: 'ID must be exactly 13 digits.' };
+      const yy = parseInt(idStr.substring(0, 2), 10);
+      const mm = parseInt(idStr.substring(2, 4), 10);
+      const dd = parseInt(idStr.substring(4, 6), 10);
+      if (mm < 1 || mm > 12 || dd < 1 || dd > 31) return { valid: false, reason: 'Invalid birth date in ID number.' };
+
+      const currentYear = new Date().getFullYear();
+      const shortCur = currentYear % 100;
+      const birthYear = yy <= shortCur ? 2000 + yy : 1900 + yy;
+      const dob = new Date(birthYear, mm - 1, dd);
+      const today = new Date();
+      let age = today.getFullYear() - dob.getFullYear();
+      const mDiff = today.getMonth() - dob.getMonth();
+      if (mDiff < 0 || (mDiff === 0 && today.getDate() < dob.getDate())) age--;
+
+      if (age < 18) return { valid: false, reason: `Sorry, you must be 18+ to register (detected age: ${age}).` };
+      return { valid: true, age };
+    }
+
+    function openAuthModal(tab = 'login') {
+      switchAuthTab(tab);
+      openModal('auth-modal');
+    }
+
+    function switchAuthTab(tab) {
+      const lBtn = document.getElementById('auth-tab-login');
+      const rBtn = document.getElementById('auth-tab-register');
+      const lForm = document.getElementById('login-form');
+      const rForm = document.getElementById('register-form');
+      if (tab === 'login') {
+        lBtn.classList.add('bg-forest', 'text-white');
+        rBtn.classList.remove('bg-forest', 'text-white');
+        lForm.classList.remove('hidden');
+        rForm.classList.add('hidden');
+      } else {
+        rBtn.classList.add('bg-forest', 'text-white');
+        lBtn.classList.remove('bg-forest', 'text-white');
+        rForm.classList.remove('hidden');
+        lForm.classList.add('hidden');
+      }
+    }
+
+    function handleRegister(e) {
+      e.preventDefault();
+      const fullName = document.getElementById('reg-fullname').value.trim();
+      const username = document.getElementById('reg-username').value.trim().toLowerCase();
+      const whatsapp = document.getElementById('reg-whatsapp').value.trim();
+      const saId = document.getElementById('reg-said').value.trim();
+      const email = document.getElementById('reg-email').value.trim().toLowerCase();
+      const password = document.getElementById('reg-password').value;
+
+      const check = validateSaIdAge18(saId);
+      if (!check.valid) {
+        document.getElementById('reg-id-feedback').textContent = check.reason;
+        document.getElementById('reg-id-feedback').className = 'text-[11px] font-bold text-red-600 mt-1';
+        showToast(check.reason, 'error');
+        return;
+      }
+
+      if (state.users.some(u => u.email === email || u.username === username)) {
+        showToast('Username or email already exists.', 'error');
+        return;
+      }
+
+      const newUser = {
+        id: 'u_' + Date.now(),
+        fullName, username, whatsapp, saId, email, password,
+        balance: 0.00,
+        status: 'active',
+        createdAt: new Date().toISOString()
+      };
+      state.users.push(newUser);
+      state.currentUserId = newUser.id;
+      saveState();
+
+      // Sync to Supabase pd_users table if configured
+      if (supabaseClient) {
+        supabaseClient.from('pd_users').insert([{
+          id: newUser.id, full_name: fullName, username, whatsapp, sa_id: saId, email, password, balance: 0, status: 'active'
+        }]).then(() => {}).catch(err => console.warn(err));
+      }
+
+      closeModal('auth-modal');
+      showToast('Account created! Please save your login details safely.');
+      renderAll();
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const identity = document.getElementById('login-identity').value.trim().toLowerCase();
+      const password = document.getElementById('login-password').value;
+      const user = state.users.find(u => (u.email === identity || u.username === identity) && u.password === password);
+      if (!user) {
+        showToast('Invalid login credentials.', 'error');
+        return;
+      }
+      if (user.status === 'suspended') {
+        showToast('Your account is suspended. Contact admin.', 'error');
+        return;
+      }
+      state.currentUserId = user.id;
+      saveState();
+      closeModal('auth-modal');
+      showToast(`Welcome back, ${user.username}!`);
+      renderAll();
+    }
+
+    function logoutUser() {
+      state.currentUserId = null;
+      state.activeGameId = null;
+      saveState();
+      showToast('Signed out successfully.');
+      renderAll();
+    }
+
+    // =========================================================================
+    // 5. WALLET: DEPOSIT (R21 DAILY LIMIT + POP GATING) & WITHDRAW
+    // =========================================================================
+    function openDepositModal() {
+      const user = getCurrentUser();
+      if (!user) {
+        showToast('Please sign in to deposit.', 'error');
+        openAuthModal('login');
+        return;
+      }
+      const today = new Date().toLocaleDateString('en-ZA');
+      const alreadyDepositedToday = state.deposits.some(d => d.userId === user.id && d.date === today);
+      if (alreadyDepositedToday) {
+        showToast('Daily limit reached: R21,00 max per day.', 'error');
+        return;
+      }
+
+      uploadedPop = null;
+      document.getElementById('pop-file-input').value = '';
+      document.getElementById('pop-file-name').textContent = 'No file selected yet.';
+      const btn = document.getElementById('done-payment-btn');
+      btn.disabled = true;
+      btn.className = 'w-full py-3.5 rounded-full font-display font-extrabold text-sm transition bg-forest/20 text-forest/50 cursor-not-allowed';
+
+      const b = state.bankDetails;
+      const bankHtml = [
+        { label: 'Bank', value: b.bankName },
+        { label: 'Account Holder', value: b.accountHolder },
+        { label: 'Account No.', value: b.accountNumber },
+        { label: 'Branch Code', value: b.branchCode },
+        { label: 'Reference', value: user.username + ' PayDay' }
+      ].map(item => `
+        <div class="flex items-center justify-between bg-white px-3 py-2 rounded-xl border border-forest/5 text-xs">
+          <div>
+            <div class="text-[10px] text-forest/55 font-semibold">${item.label}</div>
+            <div class="font-bold text-forest">${item.value}</div>
+          </div>
+          <button type="button" onclick="copyText('${item.value}', '${item.label}')" class="bg-limebrand/40 hover:bg-limebrand text-forest px-2.5 py-1.5 rounded-lg text-[10px] font-bold">Copy</button>
+        </div>
+      `).join('');
+      document.getElementById('deposit-bank-details').innerHTML = bankHtml;
+      openModal('deposit-modal');
+    }
+
+    function handlePopUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const allowed = ['application/pdf', 'image/png', 'image/jpeg', 'image/jpg'];
+      if (!allowed.includes(file.type)) {
+        showToast('Only PDF, PNG, JPG, or JPEG allowed.', 'error');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        uploadedPop = { name: file.name, type: file.type, dataUrl: ev.target.result };
+        document.getElementById('pop-file-name').textContent = `Uploaded: ${file.name}`;
+        const btn = document.getElementById('done-payment-btn');
+        btn.disabled = false;
+        btn.className = 'w-full py-3.5 rounded-full font-display font-extrabold text-sm transition bg-limebrand text-forest shadow-btn hover:bg-limehover cursor-pointer';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function submitDeposit() {
+      const user = getCurrentUser();
+      if (!user || !uploadedPop) return;
+      const today = new Date().toLocaleDateString('en-ZA');
+      state.deposits.unshift({
+        id: 'dep_' + Date.now(),
+        userId: user.id,
+        username: user.username,
+        amount: 21.00,
+        status: 'new',
+        popName: uploadedPop.name,
+        popData: uploadedPop.dataUrl,
+        date: today
+      });
+      state.transactions.unshift({
+        id: 'tx_' + Date.now(),
+        userId: user.id,
+        type: 'Deposit',
+        amount: 21.00,
+        status: 'new',
+        note: 'Proof uploaded (pending admin verification)',
+        date: today
+      });
+      saveState();
+      closeModal('deposit-modal');
+      showToast('Deposit submitted as NEW! Admin will verify shortly.');
+      renderAll();
+    }
+
+    function openWithdrawModal() {
+      if (!getCurrentUser()) {
+        showToast('Please sign in first.', 'error');
+        openAuthModal('login');
+        return;
+      }
+      openModal('withdraw-modal');
+    }
+
+    function submitWithdraw(e) {
+      e.preventDefault();
+      const user = getCurrentUser();
+      const amt = parseFloat(document.getElementById('withdraw-amount').value);
+      const bank = document.getElementById('withdraw-bank').value.trim();
+      if (amt <= 0 || amt > user.balance) {
+        showToast('Insufficient wallet balance.', 'error');
+        return;
+      }
+      user.balance -= amt;
+      state.transactions.unshift({
+        id: 'tx_' + Date.now(),
+        userId: user.id,
+        type: 'Withdrawal',
+        amount: -amt,
+        status: 'pending',
+        note: `To: ${bank}`,
+        date: new Date().toLocaleDateString('en-ZA')
+      });
+      saveState();
+      closeModal('withdraw-modal');
+      showToast('Withdrawal request submitted!');
+      renderAll();
+    }
+
+    // =========================================================================
+    // 6. COUNTER RACE GAME LOGIC
+    // =========================================================================
+    function joinOrEnterGame(gameId) {
+      const user = getCurrentUser();
+      if (!user) {
+        showToast('Please sign in to join a race.', 'error');
+        openAuthModal('login');
+        return;
+      }
+      const game = state.games.find(g => g.id === gameId);
+      if (!game) return;
+
+      if (!game.players.includes(user.id)) {
+        const totalCost = game.joiningFee + game.wagerFee;
+        if (user.balance < totalCost) {
+          showToast(`Need ${formatZAR(totalCost)} (${formatZAR(game.joiningFee)} fee + ${formatZAR(game.wagerFee)} wager). Deposit first!`, 'error');
+          openDepositModal();
+          return;
+        }
+        user.balance -= totalCost;
+        game.players.push(user.id);
+        game.scores[user.id] = 0; // Every player starts at 0
+        state.transactions.unshift({
+          id: 'tx_' + Date.now(),
+          userId: user.id,
+          type: 'Game Entry',
+          amount: -totalCost,
+          status: 'paid',
+          note: `${game.name} (Fee R${game.joiningFee} + Wager R${game.wagerFee})`,
+          date: new Date().toLocaleDateString('en-ZA')
+        });
+        saveState();
+        showToast(`Joined ${game.name}!`);
+      }
+
+      state.activeGameId = gameId;
+      navigate('games');
+      renderGameArena();
+    }
+
+    function exitGameArena() {
+      state.activeGameId = null;
+      renderAll();
+    }
+
+    function incrementCounter() {
+      const user = getCurrentUser();
+      const game = state.games.find(g => g.id === state.activeGameId);
+      if (!user || !game) return;
+
+      game.scores[user.id] = (game.scores[user.id] || 0) + 1;
+      const newCount = game.scores[user.id];
+      playClickSound();
+
+      if (newCount > 0 && newCount % 1000 === 0) {
+        launchConfetti();
+        showToast(`🎉 Milestone! ${newCount} taps!`);
+      }
+
+      saveState();
+      renderGameArena();
+    }
+
+    function renderGameArena() {
+      const listEl = document.getElementById('games-list-container');
+      const arenaEl = document.getElementById('active-game-arena');
+      const game = state.games.find(g => g.id === state.activeGameId);
+      const user = getCurrentUser();
+
+      if (!game || !user) {
+        listEl.classList.remove('hidden');
+        arenaEl.classList.add('hidden');
+        return;
+      }
+
+      listEl.classList.add('hidden');
+      arenaEl.classList.remove('hidden');
+      document.getElementById('arena-game-name').textContent = game.name;
+      document.getElementById('arena-game-schedule').textContent = `${game.startTime} – ${game.endTime} • No reset button • Everyone starts at 0`;
+      document.getElementById('arena-game-status').textContent = game.players.length >= game.threshold ? 'THRESHOLD BROKEN • LIVE' : `WAITING (${game.players.length}/${game.threshold})`;
+      document.getElementById('arena-user-count').textContent = (game.scores[user.id] || 0).toLocaleString();
+
+      // Compute leaderboard
+      const ranked = game.players.map(pid => {
+        const u = state.users.find(x => x.id === pid);
+        return { id: pid, username: u ? u.username : 'player', score: game.scores[pid] || 0 };
+      }).sort((a, b) => b.score - a.score);
+
+      const myRank = ranked.findIndex(r => r.id === user.id) + 1;
+      document.getElementById('arena-user-rank').textContent = `#${myRank} of ${ranked.length}`;
+
+      const top3Html = ranked.slice(0, 3).map((r, idx) => `
+        <div class="flex items-center justify-between bg-white/10 rounded-xl px-3 py-2 text-xs">
+          <div class="flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full ${idx === 0 ? 'bg-limebrand text-forest' : 'bg-white/20 text-white'} font-extrabold flex items-center justify-center text-[10px]">${idx + 1}</span>
+            <span class="font-bold">${r.username}${r.id === user.id ? ' (You)' : ''}</span>
+          </div>
+          <span class="font-display font-extrabold text-limebrand tabular-nums">${r.score.toLocaleString()}</span>
+        </div>
+      `).join('');
+      document.getElementById('arena-top3-list').innerHTML = top3Html;
+    }
+
+    // =========================================================================
+    // 7. ADMIN LOGIN & DASHBOARD (#PetalChain_25)
+    // =========================================================================
+    let adminTab = 'overview';
+    function openAdminLoginModal() {
+      document.getElementById('admin-password-input').value = '';
+      openModal('admin-login-modal');
+    }
+
+    function handleAdminLogin(e) {
+      e.preventDefault();
+      const pw = document.getElementById('admin-password-input').value;
+      if (pw !== ADMIN_PASSWORD_HASH) {
+        showToast('Incorrect admin password.', 'error');
+        return;
+      }
+      closeModal('admin-login-modal');
+      openModal('admin-dashboard-modal');
+      switchAdminTab('overview');
+      showToast('Admin authenticated.');
+    }
+
+    function adminLogout() {
+      closeModal('admin-dashboard-modal');
+      showToast('Admin logged out.');
+    }
+
+    function switchAdminTab(tab) {
+      adminTab = tab;
+      document.querySelectorAll('.admin-tab-btn').forEach(b => {
+        if (b.dataset.atab === tab) {
+          b.className = 'admin-tab-btn px-3.5 py-2 rounded-full text-xs font-bold bg-forest text-limebrand shrink-0';
+        } else {
+          b.className = 'admin-tab-btn px-3.5 py-2 rounded-full text-xs font-bold text-forest bg-softbg shrink-0';
+        }
+      });
+      renderAdminContent();
+    }
+
+    function renderAdminContent() {
+      const el = document.getElementById('admin-tab-content');
+      if (adminTab === 'overview') {
+        const totalRegisteredEntries = state.games.reduce((acc, g) => acc + g.players.length, 0);
+        const totalEarnings = totalRegisteredEntries * 7;
+        const newDeps = state.deposits.filter(d => d.status === 'new').length;
+        el.innerHTML = `
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div class="bg-white rounded-2xl p-4 shadow-soft">
+              <div class="text-xs text-forest/60 font-semibold">Total Users</div>
+              <div class="font-display font-extrabold text-3xl text-forest mt-1">${state.users.length}</div>
+            </div>
+            <div class="bg-limebrand rounded-2xl p-4 shadow-soft">
+              <div class="text-xs text-forest/70 font-semibold">Total Earnings (R7 fee)</div>
+              <div class="font-display font-extrabold text-3xl text-forest mt-1">${formatZAR(totalEarnings)}</div>
+            </div>
+            <div class="bg-forest text-white rounded-2xl p-4 shadow-soft col-span-2 sm:col-span-1">
+              <div class="text-xs text-white/60 font-semibold">New Deposits</div>
+              <div class="font-display font-extrabold text-3xl text-limebrand mt-1">${newDeps}</div>
+            </div>
+          </div>
+        `;
+      } else if (adminTab === 'users') {
+        el.innerHTML = `
+          <div class="space-y-2.5">
+            ${state.users.map(u => `
+              <div class="bg-white rounded-2xl p-3.5 shadow-soft flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div>
+                  <div class="font-bold text-forest">${u.fullName} <span class="text-forest/50">(@${u.username})</span></div>
+                  <div class="text-forest/60">${u.email} • Balance: <strong>${formatZAR(u.balance)}</strong> • Status: <strong>${u.status}</strong></div>
+                </div>
+                <div class="flex gap-1.5">
+                  <button onclick="adminToggleSuspend('${u.id}')" class="px-2.5 py-1.5 rounded-lg bg-softbg font-bold text-forest hover:bg-limebrand">${u.status === 'suspended' ? 'Unsuspend' : 'Suspend'}</button>
+                  <button onclick="adminDeleteUser('${u.id}')" class="px-2.5 py-1.5 rounded-lg bg-red-100 text-red-700 font-bold">Delete</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (adminTab === 'deposits') {
+        el.innerHTML = state.deposits.length === 0
+          ? `<div class="text-center text-xs text-forest/50 py-8">No deposits uploaded yet.</div>`
+          : state.deposits.map(d => `
+            <div class="bg-white rounded-2xl p-4 shadow-soft flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div>
+                <div class="font-bold text-forest">@${d.username} — ${formatZAR(d.amount)} <span class="ml-1 px-2 py-0.5 rounded-full text-[10px] ${d.status === 'new' ? 'bg-limebrand text-forest' : 'bg-forest/10 text-forest'}">${d.status}</span></div>
+                <div class="text-forest/60">Proof: ${d.popName} • ${d.date}</div>
+              </div>
+              <div class="flex gap-2">
+                ${d.popData ? `<a href="${d.popData}" target="_blank" class="px-3 py-1.5 rounded-lg bg-softbg font-bold text-forest">View POP</a>` : ''}
+                ${d.status === 'new' ? `<button onclick="adminVerifyDeposit('${d.id}')" class="px-3 py-1.5 rounded-lg bg-forest text-limebrand font-bold">Verify &amp; Credit</button>` : ''}
+              </div>
+            </div>
+          `).join('');
+      } else if (adminTab === 'games') {
+        el.innerHTML = `
+          <form onsubmit="adminCreateGame(event)" class="bg-white rounded-2xl p-4 shadow-soft space-y-2.5 text-xs">
+            <div class="font-display font-bold text-sm text-forest">Host New Game</div>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="ag-name" required placeholder="Game Name" class="px-3 py-2 rounded-xl bg-softbg border border-forest/10 col-span-2" />
+              <input id="ag-threshold" type="number" required placeholder="Player Threshold (e.g. 5)" class="px-3 py-2 rounded-xl bg-softbg border border-forest/10" />
+              <input id="ag-pool" type="number" required placeholder="Pool Prize (R)" class="px-3 py-2 rounded-xl bg-softbg border border-forest/10" />
+              <input id="ag-fee" type="number" value="7" required placeholder="Joining Fee (R)" class="px-3 py-2 rounded-xl bg-softbg border border-forest/10" />
+              <input id="ag-wager" type="number" min="14" value="14" required placeholder="Wager Fee (min R14)" class="px-3 py-2 rounded-xl bg-softbg border border-forest/10" />
+              <input id="ag-start" value="13:00" placeholder="Start Time" class="px-3 py-2 rounded-xl bg-softbg border border-forest/10" />
+              <input id="ag-end" value="00:00" placeholder="End Time" class="px-3 py-2 rounded-xl bg-softbg border border-forest/10" />
+              <input id="ag-desc" placeholder="Game description" class="px-3 py-2 rounded-xl bg-softbg border border-forest/10 col-span-2" />
+            </div>
+            <button type="submit" class="w-full bg-limebrand text-forest py-2.5 rounded-full font-extrabold">Host Game &amp; Notify Users</button>
+          </form>
+          <div class="space-y-2">
+            ${state.games.map(g => `
+              <div class="bg-white rounded-2xl p-3.5 shadow-soft flex items-center justify-between text-xs">
+                <div>
+                  <div class="font-bold text-forest">${g.name}</div>
+                  <div class="text-forest/60">Players: ${g.players.length}/${g.threshold} • Pool: ${formatZAR(g.poolPrize)} • ${g.startTime}–${g.endTime}</div>
+                </div>
+                <button onclick="adminEndGame('${g.id}')" class="px-3 py-1.5 rounded-full bg-forest text-limebrand font-bold">End &amp; Pay Winners</button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (adminTab === 'messages') {
+        el.innerHTML = `
+          <form onsubmit="adminSendMessage(event)" class="bg-white rounded-2xl p-4 shadow-soft space-y-2.5 text-xs">
+            <div class="font-display font-bold text-sm text-forest">Broadcast / Direct Message</div>
+            <select id="am-target" class="w-full px-3 py-2 rounded-xl bg-softbg border border-forest/10">
+              <option value="all">Broadcast to ALL Users</option>
+              ${state.users.map(u => `<option value="${u.id}">@${u.username}</option>`).join('')}
+            </select>
+            <input id="am-title" required placeholder="Subject" class="w-full px-3 py-2 rounded-xl bg-softbg border border-forest/10" />
+            <textarea id="am-body" required rows="3" placeholder="Message content..." class="w-full px-3 py-2 rounded-xl bg-softbg border border-forest/10"></textarea>
+            <button type="submit" class="w-full bg-forest text-limebrand py-2.5 rounded-full font-extrabold">Send Message</button>
+          </form>
+        `;
+      } else if (adminTab === 'bank') {
+        const b = state.bankDetails;
+        el.innerHTML = `
+          <form onsubmit="adminSaveBank(event)" class="bg-white rounded-2xl p-4 shadow-soft space-y-2 text-xs">
+            <div class="font-display font-bold text-sm text-forest">Arcknowledge Banking Details</div>
+            <input id="ab-bank" value="${b.bankName}" class="w-full px-3 py-2 rounded-xl bg-softbg border border-forest/10" placeholder="Bank Name" />
+            <input id="ab-holder" value="${b.accountHolder}" class="w-full px-3 py-2 rounded-xl bg-softbg border border-forest/10" placeholder="Account Holder" />
+            <input id="ab-acc" value="${b.accountNumber}" class="w-full px-3 py-2 rounded-xl bg-softbg border border-forest/10" placeholder="Account Number" />
+            <input id="ab-branch" value="${b.branchCode}" class="w-full px-3 py-2 rounded-xl bg-softbg border border-forest/10" placeholder="Branch Code" />
+            <button type="submit" class="w-full bg-limebrand text-forest py-2.5 rounded-full font-extrabold">Save Banking Details</button>
+          </form>
+          <div class="space-y-2">
+            <div class="font-display font-bold text-sm text-forest px-1">Winners Log</div>
+            ${state.winners.map(w => `
+              <div class="bg-white rounded-2xl p-3 shadow-soft flex items-center justify-between text-xs">
+                <span><strong>@${w.username}</strong> — ${w.gameName} (${formatZAR(w.reward)})</span>
+                <button onclick="adminDeleteWinner('${w.id}')" class="px-2.5 py-1 rounded-lg bg-red-100 text-red-700 font-bold">Delete</button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+    }
+
+    function adminToggleSuspend(uid) {
+      const u = state.users.find(x => x.id === uid);
+      if (u) u.status = u.status === 'suspended' ? 'active' : 'suspended';
+      saveState(); renderAdminContent();
+    }
+    function adminDeleteUser(uid) {
+      state.users = state.users.filter(x => x.id !== uid);
+      if (state.currentUserId === uid) state.currentUserId = null;
+      saveState(); renderAdminContent(); renderAll();
+    }
+    function adminVerifyDeposit(did) {
+      const d = state.deposits.find(x => x.id === did);
+      if (!d) return;
+      d.status = 'verified';
+      const u = state.users.find(x => x.id === d.userId);
+      if (u) u.balance += d.amount;
+      state.messages.unshift({
+        id: 'm_' + Date.now(), toUserId: d.userId,
+        title: 'Deposit Verified!',
+        body: `Your deposit of ${formatZAR(d.amount)} has been verified and credited to your PayDay Wallet.`,
+        date: new Date().toLocaleString('en-ZA'), read: false
+      });
+      saveState(); renderAdminContent(); renderAll();
+      showToast('Deposit verified & wallet credited!');
+    }
+    function adminCreateGame(e) {
+      e.preventDefault();
+      const g = {
+        id: 'g_' + Date.now(),
+        name: document.getElementById('ag-name').value.trim(),
+        threshold: parseInt(document.getElementById('ag-threshold').value, 10) || 5,
+        poolPrize: parseFloat(document.getElementById('ag-pool').value) || 100,
+        joiningFee: parseFloat(document.getElementById('ag-fee').value) || 7,
+        wagerFee: Math.max(14, parseFloat(document.getElementById('ag-wager').value) || 14),
+        startTime: document.getElementById('ag-start').value.trim() || '13:00',
+        endTime: document.getElementById('ag-end').value.trim() || '00:00',
+        description: document.getElementById('ag-desc').value.trim() || 'Competitive endurance race!',
+        winnersCount: 3, status: 'open', players: [], scores: {}
+      };
+      state.games.unshift(g);
+      state.messages.unshift({
+        id: 'm_' + Date.now(), toUserId: 'all',
+        title: `New Game Scheduled: ${g.name}`,
+        body: `Get ready to compete! Games run from ${g.startTime} to ${g.endTime} once the player threshold (${g.threshold}) breaks.`,
+        date: new Date().toLocaleString('en-ZA'), read: false
+      });
+      saveState(); renderAdminContent(); renderAll();
+      showToast('Game created & users notified!');
+    }
+    function adminEndGame(gid) {
+      const g = state.games.find(x => x.id === gid);
+      if (!g || g.players.length === 0) { showToast('No players in this game.', 'error'); return; }
+      const ranked = g.players.map(pid => ({ id: pid, score: g.scores[pid] || 0 })).sort((a, b) => b.score - a.score);
+      const top = ranked[0];
+      const winner = state.users.find(u => u.id === top.id);
+      if (winner) {
+        winner.balance += g.poolPrize;
+        state.winners.unshift({
+          id: 'w_' + Date.now(), gameName: g.name, username: winner.username,
+          score: top.score, reward: g.poolPrize, date: new Date().toLocaleDateString('en-ZA'), archived: false
+        });
+        state.messages.unshift({
+          id: 'm_' + Date.now(), toUserId: winner.id,
+          title: `Congratulations! You Won ${g.name}!`,
+          body: `You topped the race with ${top.score} taps and earned ${formatZAR(g.poolPrize)}. Head to your Wallet to withdraw your funds!`,
+          date: new Date().toLocaleString('en-ZA'), read: false
+        });
+      }
+      g.status = 'ended';
+      saveState(); renderAdminContent(); renderAll();
+      showToast('Game ended! Winner rewarded & messaged.');
+    }
+    function adminSendMessage(e) {
+      e.preventDefault();
+      state.messages.unshift({
+        id: 'm_' + Date.now(),
+        toUserId: document.getElementById('am-target').value,
+        title: document.getElementById('am-title').value.trim(),
+        body: document.getElementById('am-body').value.trim(),
+        date: new Date().toLocaleString('en-ZA'), read: false
+      });
+      saveState(); showToast('Message sent!'); renderAll();
+    }
+    function adminSaveBank(e) {
+      e.preventDefault();
+      state.bankDetails.bankName = document.getElementById('ab-bank').value.trim();
+      state.bankDetails.accountHolder = document.getElementById('ab-holder').value.trim();
+      state.bankDetails.accountNumber = document.getElementById('ab-acc').value.trim();
+      state.bankDetails.branchCode = document.getElementById('ab-branch').value.trim();
+      saveState(); showToast('Banking details updated!');
+    }
+    function adminDeleteWinner(wid) {
+      state.winners = state.winners.filter(w => w.id !== wid);
+      saveState(); renderAdminContent(); renderAll();
+    }
+
+    // =========================================================================
+    // 8. LEGAL MODALS
+    // =========================================================================
+    function openLegalModal(type) {
+      const title = document.getElementById('legal-modal-title');
+      const body = document.getElementById('legal-modal-body');
+      if (type === 'privacy') {
+        title.textContent = 'Privacy Policy (POPIA Compliant)';
+        body.innerHTML = `<p><strong>1. Data Collection:</strong> Arcknowledge collects your full name, username, WhatsApp number, email address, and South African ID number strictly for account identification and 18+ age verification under POPIA.</p><p><strong>2. Security:</strong> Proof of Payment files are restricted to deposit verification only and are never sold or shared with third parties.</p><p><strong>3. Rights:</strong> You may request access, correction, or deletion of your personal data at any time through our admin support channels.</p>`;
+      } else if (type === 'terms') {
+        title.textContent = 'Terms of Use';
+        body.innerHTML = `<p><strong>1. Competitive Platform:</strong> PayDay Wallet hosts 11-hour daily endurance counter races (13:00 – 00:00 once player threshold breaks). This is a skill/endurance competition where the highest count wins.</p><p><strong>2. Age Restriction:</strong> Strictly 18+ years old. Underage accounts will be rejected and removed.</p><p><strong>3. Fair Play:</strong> Automated bots or scripts are prohibited and result in immediate account suspension.</p>`;
+      } else {
+        title.textContent = 'Terms & Conditions';
+        body.innerHTML = `<p><strong>1. Daily Deposits:</strong> Maximum and minimum daily wallet deposit is R21,00. Deposits remain marked as <em>new</em> until verified with Proof of Payment.</p><p><strong>2. Fees & Wagers:</strong> Each game charges a R7,00 joining fee and a minimum R14,00 wager fee.</p><p><strong>3. Payouts:</strong> Winners automatically receive their rewards in their PayDay Wallet at the end of a completed game and may request withdrawal via the Wallet screen.</p>`;
+      }
+      openModal('legal-modal');
+    }
+
+    // =========================================================================
+    // 9. MASTER RENDER FUNCTION
+    // =========================================================================
+    function renderAll() {
+      const user = getCurrentUser();
+      const bal = user ? user.balance : 0;
+
+      document.getElementById('nav-wallet-balance').textContent = `Wallet: ${formatZAR(bal)}`;
+      document.getElementById('home-balance').textContent = formatZAR(bal);
+      document.getElementById('wallet-view-balance').textContent = formatZAR(bal);
+      document.getElementById('home-greeting').textContent = user ? user.fullName : 'Guest Player';
+
+      const authBtn = document.getElementById('home-auth-btn');
+      if (user) {
+        authBtn.textContent = '@' + user.username;
+        authBtn.onclick = () => navigate('profile');
+      } else {
+        authBtn.textContent = 'Sign In';
+        authBtn.onclick = () => openAuthModal('login');
+      }
+
+      // Spotlight Card
+      const spot = state.games[0];
+      document.getElementById('home-spotlight-card').innerHTML = spot ? `
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-extrabold uppercase tracking-wider bg-limebrand/40 text-forest px-2.5 py-1 rounded-full">Spotlight Race</span>
+          <span class="text-xs font-bold text-forest/60">${spot.startTime} – ${spot.endTime}</span>
+        </div>
+        <h3 class="font-display font-extrabold text-base text-forest">${spot.name}</h3>
+        <p class="text-xs text-forest/65">${spot.description}</p>
+        <div class="flex items-center justify-between text-xs font-bold pt-1">
+          <span>Pool: <span class="text-forest">${formatZAR(spot.poolPrize)}</span></span>
+          <span>Players: ${spot.players.length}/${spot.threshold}</span>
+        </div>
+        <button onclick="joinOrEnterGame('${spot.id}')" class="w-full bg-forest text-limebrand py-2.5 rounded-full text-xs font-extrabold hover:bg-forestlight transition">
+          ${user && spot.players.includes(user.id) ? 'Continue Racing' : `Join Race (${formatZAR(spot.joiningFee + spot.wagerFee)})`}
+        </button>
+      ` : '';
+
+      // Games list
+      document.getElementById('games-list-container').innerHTML = state.games.map(g => `
+        <div class="bg-white rounded-card p-5 shadow-soft border border-forest/5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-display font-extrabold text-base text-forest">${g.name}</h3>
+            <span class="text-[10px] font-bold px-2.5 py-1 rounded-full ${g.status === 'ended' ? 'bg-forest/10 text-forest' : 'bg-limebrand text-forest'}">${g.status.toUpperCase()}</span>
+          </div>
+          <p class="text-xs text-forest/65">${g.description}</p>
+          <div class="grid grid-cols-3 gap-2 text-center bg-softbg rounded-2xl p-2.5 text-xs">
+            <div><div class="text-[10px] text-forest/55">Pool</div><div class="font-extrabold">${formatZAR(g.poolPrize)}</div></div>
+            <div><div class="text-[10px] text-forest/55">Fee</div><div class="font-extrabold">${formatZAR(g.joiningFee)}</div></div>
+            <div><div class="text-[10px] text-forest/55">Wager</div><div class="font-extrabold">${formatZAR(g.wagerFee)}</div></div>
+          </div>
+          <div class="flex items-center justify-between text-[11px] font-semibold text-forest/60">
+            <span>Schedule: ${g.startTime} – ${g.endTime}</span>
+            <span>Threshold: ${g.players.length}/${g.threshold}</span>
+          </div>
+          <button onclick="joinOrEnterGame('${g.id}')" class="w-full bg-forest text-limebrand py-3 rounded-full text-xs font-extrabold hover:bg-forestlight transition">
+            ${user && g.players.includes(user.id) ? 'Enter Counter Arena' : 'Join Race Now'}
+          </button>
+        </div>
+      `).join('');
+
+      // Transactions
+      const myTx = user ? state.transactions.filter(t => t.userId === user.id) : [];
+      const txMarkup = myTx.length === 0
+        ? `<p class="text-xs text-forest/50 text-center py-3">No transactions yet.</p>`
+        : myTx.map(t => `
+          <div class="flex items-center justify-between bg-softbg rounded-2xl px-3.5 py-2.5 text-xs">
+            <div>
+              <div class="font-bold text-forest">${t.type}</div>
+              <div class="text-[10px] text-forest/55">${t.note} • ${t.date}</div>
+            </div>
+            <div class="font-display font-extrabold ${t.amount >= 0 ? 'text-forest' : 'text-red-600'}">${t.amount >= 0 ? '+' : ''}${formatZAR(Math.abs(t.amount))}</div>
+          </div>
+        `).join('');
+      document.getElementById('home-recent-tx').innerHTML = myTx.slice(0, 3).length ? myTx.slice(0, 3).map(t => `
+        <div class="flex items-center justify-between bg-softbg rounded-2xl px-3.5 py-2.5 text-xs">
+          <div><div class="font-bold text-forest">${t.type}</div><div class="text-[10px] text-forest/55">${t.date}</div></div>
+          <div class="font-display font-extrabold ${t.amount >= 0 ? 'text-forest' : 'text-red-600'}">${t.amount >= 0 ? '+' : ''}${formatZAR(Math.abs(t.amount))}</div>
+        </div>
+      `).join('') : `<p class="text-xs text-forest/50 text-center py-2">Sign in to view transactions.</p>`;
+      document.getElementById('wallet-tx-list').innerHTML = txMarkup;
+
+      // Inbox
+      const myMsgs = state.messages.filter(m => m.toUserId === 'all' || (user && m.toUserId === user.id));
+      const unread = myMsgs.filter(m => !m.read).length;
+      document.getElementById('inbox-count-badge').textContent = `${myMsgs.length} messages`;
+      document.getElementById('nav-inbox-dot').classList.toggle('hidden', unread === 0);
+      document.getElementById('inbox-list').innerHTML = myMsgs.map(m => `
+        <div class="bg-white rounded-card p-4 shadow-soft border border-forest/5 space-y-1">
+          <div class="flex items-center justify-between">
+            <h3 class="font-display font-bold text-sm text-forest">${m.title}</h3>
+            <span class="text-[10px] text-forest/45">${m.date}</span>
+          </div>
+          <p class="text-xs text-forest/70 leading-relaxed">${m.body}</p>
+        </div>
+      `).join('');
+
+      // Profile
+      document.getElementById('profile-container').innerHTML = user ? `
+        <div class="text-center space-y-2 mb-5">
+          <div class="w-16 h-16 rounded-full bg-limebrand text-forest font-display font-extrabold text-2xl flex items-center justify-center mx-auto">
+            ${user.fullName.charAt(0).toUpperCase()}
+          </div>
+          <h2 class="font-display font-extrabold text-lg text-forest">${user.fullName}</h2>
+          <p class="text-xs font-semibold text-forest/60">@${user.username} • ${user.status.toUpperCase()}</p>
+        </div>
+        <div class="space-y-2 text-xs bg-softbg rounded-2xl p-4 mb-5">
+          <div class="flex justify-between"><span class="text-forest/60">Email</span><span class="font-bold">${user.email}</span></div>
+          <div class="flex justify-between"><span class="text-forest/60">WhatsApp</span><span class="font-bold">${user.whatsapp}</span></div>
+          <div class="flex justify-between"><span class="text-forest/60">Wallet</span><span class="font-bold">${formatZAR(user.balance)}</span></div>
+        </div>
+        <button onclick="logoutUser()" class="w-full bg-forest text-limebrand py-3 rounded-full text-xs font-extrabold hover:bg-forestlight transition">Sign Out</button>
+      ` : `
+        <div class="text-center py-6 space-y-3">
+          <p class="text-sm font-bold text-forest">You are not signed in</p>
+          <button onclick="openAuthModal('login')" class="bg-limebrand text-forest px-6 py-3 rounded-full text-xs font-extrabold shadow-btn">Sign In / Register</button>
+        </div>
+      `;
+
+      // Footer Winners
+      document.getElementById('footer-winners-list').innerHTML = state.winners.map(w => `
+        <div class="flex items-center justify-between bg-softbg rounded-2xl px-3.5 py-2 text-xs">
+          <div>
+            <div class="font-bold text-forest">@${w.username} <span class="text-forest/45 font-normal">• ${w.gameName}</span></div>
+            <div class="text-[10px] text-forest/55">${w.score.toLocaleString()} taps • ${w.date}</div>
+          </div>
+          <span class="font-display font-extrabold text-forest bg-limebrand/50 px-2.5 py-1 rounded-full">${formatZAR(w.reward)}</span>
+        </div>
+      `).join('');
+
+      if (state.activeGameId) renderGameArena();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    window.addEventListener('load', () => {
+      renderAll();
+    });
+  </script>
+</body>
+</html>
